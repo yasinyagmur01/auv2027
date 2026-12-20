@@ -1,0 +1,8 @@
+# Merkez proje notları — kasada tutulur, depoya girmez
+notlar/
+
+# graphify bilgi grafiği çıktıları
+graphify-out/
+
+__pycache__/
+*.pyc
