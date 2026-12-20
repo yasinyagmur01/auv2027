@@ -31,8 +31,18 @@ class HeadingHold:
         self.target_rad = None
 
     def set_target(self, yaw_rad):
+        """Hedefi degistirir ve PID'i sifirlar. Yeni bir manevra icin kullanin."""
         self.target_rad = float(yaw_rad)
         self.pid.reset()
+
+    def retarget(self, yaw_rad):
+        """Hedefi PID durumunu SIFIRLAMADAN gunceller.
+
+        Hedefe dogru surerken kerteriz her cevrimde yeniden hesaplanir. Her
+        cevrimde set_target cagirmak integrali ve turevi sifirlar, yani
+        denetleyici hicbir zaman calismaya baslayamaz.
+        """
+        self.target_rad = float(yaw_rad)
 
     def reset(self):
         self.pid.reset()

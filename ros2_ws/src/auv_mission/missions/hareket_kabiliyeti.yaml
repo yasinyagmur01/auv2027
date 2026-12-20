@@ -1,0 +1,23 @@
+# Hareket kabiliyeti gosterimi — sartname 2.4.3.1
+#
+# Istenenler: ileri-geri, saga-sola, dalis-yuzeye cikis, kendi ekseni etrafinda
+# donus. Bu gorev SENSORSUZ kosabilen kismini yapar: ileri, geri, donus ve
+# kendi ekseninde donus. Dalis ve yuzeye cikis derinlik sensoru ister ve
+# set_depth / surface adimlari requires: depth yuzunden baslamaz.
+#
+# Bugun kosabilir: attitude ve heading var (DONANIM.md).
+name: Hareket kabiliyeti gosterimi
+
+steps:
+  - wait:      {seconds: 3, announce: true}
+  - arm:       {arm: true, timeout_s: 10.0}
+  - wait:      {seconds: 2}
+  - drive:     {seconds: 8, throttle: 0.4}
+  - wait:      {seconds: 2}
+  - drive:     {seconds: 8, throttle: -0.4}
+  - wait:      {seconds: 2}
+  - spin:      {seconds: 6, rate: 0.4}
+  - wait:      {seconds: 2}
+  - spin:      {seconds: 6, rate: -0.4}
+  - wait:      {seconds: 2}
+  - arm:       {arm: false, timeout_s: 10.0}

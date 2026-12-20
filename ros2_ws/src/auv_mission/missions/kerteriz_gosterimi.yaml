@@ -1,0 +1,13 @@
+# Oto Kerteriz gosterimi — sartname 7.2.2 zorunlu, 2.4.3.1 videosunda gosterilir.
+# Dort yone donup her birinde kalir: denetleyicinin tuttugu kontrol ekraninda
+# gorulur.
+name: Oto Kerteriz gosterimi
+
+steps:
+  - wait:  {seconds: 3, announce: true}
+  - arm:   {arm: true, timeout_s: 10.0}
+  - turn:  {heading_deg: 0,   tolerance_deg: 5, settle_s: 4, timeout_s: 45}
+  - turn:  {heading_deg: 90,  tolerance_deg: 5, settle_s: 4, timeout_s: 45}
+  - turn:  {heading_deg: 180, tolerance_deg: 5, settle_s: 4, timeout_s: 45}
+  - turn:  {heading_deg: 270, tolerance_deg: 5, settle_s: 4, timeout_s: 45}
+  - arm:   {arm: false, timeout_s: 10.0}

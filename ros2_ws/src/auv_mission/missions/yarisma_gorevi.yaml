@@ -1,0 +1,31 @@
+# 2027 Ileri Kategori yarisma gorevi — sartname 7.1.2 ve 7.3.1
+#
+# BU GOREV BUGUN BASLAMAZ. requires kapisi eksik yetenekleri sayar:
+# depth, altitude, position, camera. Hepsi DONANIM.md'de "bagli degil".
+# Burada durmasinin sebebi gorev akisinin kayitli olmasi; sensorler takildikca
+# adim adim calisir hale gelecek.
+#
+# Kare merkez koordinatlari her maçtan once takima verilir (7.2.1) ve buraya
+# yazilir. Asagidakiler YER TUTUCU DEGIL, ornek: maçtan once GERCEK degerlerle
+# degistirilmeli, yoksa arac yanlis yere gider.
+name: 2027 Ileri Kategori gorevi
+
+targets:
+  kare1:  [40.0000000, 30.0000000]
+  kare2:  [40.0001000, 30.0001000]
+  varis:  [40.0000100, 30.0000100]
+
+steps:
+  - wait:           {seconds: 3, announce: true}
+  - capture_origin: {timeout_s: 60}
+  - arm:            {arm: true, timeout_s: 10}
+  - set_depth:      {depth_m: 1.5, timeout_s: 60}
+  - goto_target:    {target: kare1, arrive_radius_m: 4.0, timeout_s: 240}
+  - surface:        {label: "Kare 1", timeout_s: 60}
+  - set_depth:      {depth_m: 1.5, timeout_s: 60}
+  - goto_target:    {target: kare2, arrive_radius_m: 4.0, timeout_s: 240}
+  - surface:        {label: "Kare 2", timeout_s: 60}
+  - set_depth:      {depth_m: 1.5, timeout_s: 60}
+  - goto_target:    {target: varis, arrive_radius_m: 4.0, timeout_s: 240}
+  - surface:        {label: "Varis", timeout_s: 60}
+  - arm:            {arm: false, timeout_s: 10}
