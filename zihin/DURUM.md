@@ -1,8 +1,26 @@
 # ida-2.sezon — DURUM
 
-**Son güncelleme:** 2026-12-21
+**Son güncelleme:** 2026-12-21 (gece)
 
 ## Güncel durum
+- 2026-12-21: **`saha` tek komutu kuruldu.** Kontrol PC'sinde `saha` yazmak Jetson'ı
+  bulur (laboratuvarda `192.168.2.135`, uzaktan `192.168.3.30`), altı halkayı sırayla
+  doğrular, bozuğu onarır. `saha gorev` / `saha basla` / `saha izle` / `saha iptal`
+  görev kontrolü, `saha dur` acil durdurma. Ayrıntı: `tools/saha/OKU_BENI.md`.
+- 2026-12-21: **Otonominin test edilemeyen yarısı sahte FC ile koşturuldu.**
+  `tools/sahte_fc.py` ArduSub taklidi yapıyor; `yarisma_gorevi` 13/13 adım baştan
+  sona tamamlandı (`phase: FINISHED`). `set_depth`, `surface`, `capture_origin`,
+  `goto_target` ilk kez çalıştı. Yetenek kapısı iki yönde de doğrulandı:
+  `--eksik depth,position` ile hem ön koşul hem başlatma reddediyor.
+- 2026-12-21: **Koşu kaydı kuruldu.** `kayit_node` her koşuyu `auv_sim`'in
+  okuyabileceği biçimde `~/auv2027/logs/kayit/<tarih_saat>/` altına yazıyor:
+  `olcum.csv` (`# source: real`), `olcum.csv.meta.json`, `ham.jsonl`. Launch'a bağlı,
+  havuzda elle iş yok. Ölçülmeyen sütun boş bırakılıyor, sıfır yazılmıyor.
+- 2026-12-21: Arduino Uno'ya RC okuyucu yüklendi (arduino-cli, COM8). Alıcıdan beş
+  kanal da okunuyor, kayıp maskesi 0. Çıkış hızı 11 Hz (beklenen ~40 değil, sebebi
+  `pulseIn`'in sıralı okuması).
+- 2026-12-21: `BATT_MONITOR` 8'e yazılıp **ARM tamamen kilitlendi**
+  (`PreArm: Battery 1 unhealthy`), 0'a geri alındı. Ayrıntı: `TUZAKLAR.md`.
 - 2026-12-21: **ROS 2 otonomi temeli kuruldu ve Jetson'da canlı FC'ye karşı doğrulandı.**
   Altı paket: `auv_msgs` (17 mesaj), `auv_mav_bridge`, `auv_state`, `auv_control`,
   `auv_mission` (11 adım), `auv_bringup`. 54 birim testi geçiyor. Tek komutla kalkıyor:
@@ -41,29 +59,61 @@
   olarak gönderildi (`e86db0a`).
 
 ## Sıradaki
-- **Kumanda zincirini masada kur ve kalibre et.** `tools/kumanda/OKU_BENI.md` dört adımlı
-  sıra: `--izle` ile kanal uçlarını ölç → `--kuru` ile eksen yönlerini doğrula →
-  pervaneler sökülü kuru tezgahta motor testi → su. Eksen yönü ters çıkarsa düzeltme
-  `rc_kopru.py` içindeki `TERS_*` sabitlerinden yapılır; FC'deki motor yönlerine
-  dokunulmaz (mekaniğe teslim edildi, kaydı onlarda).
-- **FC'yi yeniden başlat** ki `BATT_MONITOR=8` alt parametreleri açılsın ve batarya
-  gerilimi görünsün. Pervaneler takılıyken ve yanında insan varken yapılmaz.
-- **Havuzda hız tablosunu ölç** (`auv_state/config/speed_table.csv`). En az 6 gaz × 2
-  yön. Bu ölçülmeden dead reckoning ve süre tabanlı seyir güvenilmez.
-- **Kerteriz PID'ini havuzda ayarla** (`auv_control/auv_control/holds.py`). Şu anki
-  kazançlar tahmin.
-- Sensörler takıldıkça yetenek kapısı kendiliğinden açılacak; her birinde
-  `ros2 run auv_bringup hazirlik` ile doğrula ve `docs/DONANIM.md`'yi güncelle.
-- **Komuta Kontrol Yazılımı** — şartname 7.2.3'ün yedi zorunlu bölümü. 7.1.4 Yeterlilik
-  Testi ilk lig maçından önce; geçemeyen takım maçlara alınmıyor ve oynanmayan maçlar
-  0 sayılıyor. Araç suya girmeden yapılabilecek en yüksek getirili iş.
+
+### Yarın havuzda, bu sırayla
+1. **`saha`** → `SISTEM HAZIR`. `SORUN VAR` çıkarsa numaralı listeyi sırayla uygula.
+2. **Motor doğrulaması, elektrikçilerle** (tek başına değil). İtici güç hattı kesik ya
+   da pervaneler sökülü → ARM → `rc_kopru.py --port COM8 --servo`. Hangi fiziksel
+   iticinin hangi komutta döndüğünü yaz. Bu bitmeden suya girilmez.
+3. **Suda elle sürüş.** `rc_kopru.py --port COM8`. Ters eksen çıkarsa `TERS_*`
+   sabitinden düzelt; FC'deki motor yönlerine dokunma.
+4. **Otonom.** Elle sürüşü Ctrl+C ile kapat → `saha gorev` → `saha basla` → `saha izle`.
+5. Seanstan sonra kayıtları çek:
+   `scp -r qayra@192.168.3.30:~/auv2027/logs/kayit ./`
+
+### Havuzda ölçülecek, ölçülmeden güvenilmez
+- **Hız tablosu** (`auv_state/config/speed_table.csv`). En az 6 gaz × 2 yön. Bu
+  ölçülmeden dead reckoning ve süre tabanlı seyir güvenilmez.
+- **Kerteriz PID kazançları** (`auv_control/holds.py`). Şu anki değerler tahmin.
+  Araç ileri giderken yalpalarsa görevi iptal et ve kazançları düşür.
+- Yanal itiş oranı ve dönüş hızı.
+
+### Havuzdan sonra
+- **FC'yi yeniden başlat** ve `BATT_MONITOR`'ü doğru değere ayarla. Güç modülünün
+  bağlantısı öğrenilince muhtemelen 4 (analog gerilim + akım), 8 değil. Batarya
+  görünene kadar dalış süresi elle sınırlanmalı.
+- **Sensörleri tak** — elektrikçilerle, tek başına değil. En yüksek getirili olan
+  Bar30: derinlik tutma ile dalış/yüzeye çıkışı açar, 2.4.3.1'in eksik en büyük
+  parçası. Gövde geçişi ve O-ring gerektirdiği için su testinden önceki gece
+  yapılmaz. Her sensörden sonra `saha hazirlik` ile doğrula ve `docs/DONANIM.md`'yi
+  güncelle.
+- **Komuta Kontrol Yazılımı** — şartname 7.2.3'ün yedi zorunlu bölümü. 7.1.4
+  Yeterlilik Testi ilk lig maçından önce; geçemeyen takım maçlara alınmıyor ve
+  oynanmayan maçlar 0 sayılıyor. Tamamen masa işi. Geçen yılın `ui/` paneli
+  (FastAPI + WebSocket, özellik başına ayrı process, kayıt + playback) iskelet
+  olarak devralınabilir ama tamamı ZED ve Docker'a bağlı; veri kaynağı 2027 topic
+  sözleşmesine göre baştan yazılır.
 - **Görüntü işleme hattı** — tespit 15 + doğru karede işaretleme 15 puan, elle
   işaretleme kabul edilmiyor (7.3.1). Geçen yılın deposunda yok, simülatördekini
   kullanmak yasak (`docs/MIMARI.md` K5).
-- Saati kalıcı çöz: modemde UDP 123'ü aç, ya da yer istasyonunda NTP sunucusu çalıştır,
-  ya da Jetson'ın RTC pilini değiştir. Tespit zaman damgası ve kare giriş bildirimi
-  bonusu doğru saat ister. Ayrıntı: `HABERLESME.md` bölüm 7.
+- **Arduino 50 Hz** — `pulseIn` yerine pin değişim kesmeleri. 11 Hz elle sürüş için
+  yeterli; gecikme hissedilirse yapılır.
+- Saati kalıcı çöz: modemde UDP 123'ü aç, yer istasyonunda NTP çalıştır ya da RTC
+  pilini değiştir. Jetson saati bir gün geride. Tespit zaman damgası ve kare giriş
+  bildirimi bonusu doğru saat ister. Ayrıntı: `HABERLESME.md` bölüm 7.
 - Modemde Jetson MAC'ine (`4C:BB:47:BE:04:54`) DHCP rezervasyonu tanımla.
-- Jetson'daki `~/Desktop/jetson-pixhawk-ethernet/BAGLANTI.md` eski topolojiyi anlatıyor,
-  güncellenmeli.
+- Jetson'daki `~/Desktop/jetson-pixhawk-ethernet/BAGLANTI.md` eski topolojiyi
+  anlatıyor, güncellenmeli.
 - `GIRIS.md`'yi koddan doldur.
+
+### Bugün yapılamayanlar ve nedeni
+| Ne | Neden |
+|---|---|
+| Dalış, yüzeye çıkış, derinlik tutma | derinlik sensörü yok (`requires: depth`) |
+| Oto İrtifa | altimetre yok (`requires: altitude`) |
+| Bir noktaya gitme, yarışma görevi | konum yok (`requires: position`) |
+| Obje tespiti, işaretleme | kamera yok |
+| Batarya süresi takibi | `BATT_MONITOR = 0` |
+
+Hiçbiri yazılım eksiği değil; hepsi donanım takıldığında yetenek kapısından
+kendiliğinden açılıyor. Sahte FC ile hepsinin çalıştığı doğrulandı.

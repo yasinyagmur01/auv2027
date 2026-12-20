@@ -1,5 +1,47 @@
 # ida-2.sezon — Oturum günlüğü
 
+- 2026-12-21 (gece) · **`saha` komutu, sahte FC doğrulaması ve koşu kaydı.**
+
+  `saha` 2026'daki `auv-mini-rov-system`'ten devralındı ve bu yılın topolojisine
+  taşındı. Ölçülerek bulunan farklar: araç segmenti `enP8p1s0` değil `enP7p1s0`;
+  laptop iki ayrı yoldan bağlanabiliyor (uzaktan modem ağı, laboratuvarda ethernet
+  + fiber converter), `saha.cmd` ikisini sırayla deneyip canlı olanı kendi buluyor.
+  Belirleyici ölçüt değişti: 2026'da `/sensors` HTTP ucundaki `link_ok`'a bakılıyordu,
+  2027'de öyle bir uç yok — yerine gerçek MAVLink heartbeat okunuyor ve yığın kendi
+  hazırlık hükmünü veriyor.
+
+  Sahte FC (`tools/sahte_fc.py`) yazıldı: `SYS_STATUS` bitleri `capability.py` ile
+  aynı, basınç `bridge_node`'un hesabıyla tutarlı. Yarışma görevi 13/13 adım baştan
+  sona koştu — `set_depth`, `surface`, `capture_origin`, `goto_target` hayatında ilk
+  kez çalıştı. Yetenek kapısı `--eksik` ile iki yönde de doğrulandı.
+
+  `kayit_node` yazıldı: her koşuyu `auv_sim`'in şemasıyla, `source: real` etiketiyle
+  kaydediyor. Launch'a bağlı, havuzda elle iş yok.
+
+  **Bulunan ve düzeltilen hatalar.** `mission_node._abort()` eksenleri sıfırlıyor ama
+  ARM'i bırakmıyordu; `MOT_SPIN_ARM=0.1` ile bu, iptal edilmiş bir görevin aracı dönen
+  pervanelerle bırakması demekti. `sahte_kosu.sh durdur` yalnız launcher'ı öldürüyordu,
+  düğümler öksüz kalıp yaşıyordu ve bir ara DOMAIN 42'de iki görev düğümü aynı anda
+  yayın yaptı; aynı `pkill` kalıbı gerçek yığının launcher'ını da vurdu. Kaydedicide
+  QoS uyuşmazlığı: `/auv/state/vertical` ve `/auv/state/pose` BEST_EFFORT yayınlanırken
+  RELIABLE abone olunmuştu, `z, w, x, y` sütunları baştan sona boş kaldı — bu gece
+  köprüde bulunan hatanın aynısı tekrarlandı. `meta.json` yetenek bayrağına bakıyordu,
+  yazılan veriye değil. Ve eksen çevrimi: bu depo baştan sona x=doğu/y=kuzey kullanıyor,
+  `auv_sim` ise NED x=kuzey/y=doğu; kaydedici bizim x'i simülatörün x sütununa
+  yazıyordu, sahte koşuda yakalandı.
+
+  **Benim hatalarım.** Önceki oturumda yazdığım `BATT_MONITOR=8`, ortada DroneCAN
+  batarya olmadığı için ön kontrolü düşürüp ARM'i tamamen kilitlemişti; `SYS_STATUS`
+  maskesinden ölçülüp 0'a geri alındı. `MANUAL_CONTROL`'ün FC'ye ulaştığını pilot
+  girdisi failsafe'i üzerinden kanıtlamaya çalıştım, olmadı: `MYGCS: heartbeat lost`
+  mesajı komutun kesilmesiyle değil sysid eşleşmemesiyle ilgili, kanıt olarak
+  kullanılamaz. Bunu da kaydettim ki tekrar denenmesin.
+
+  Arduino Uno'ya RC okuyucu arduino-cli ile yüklendi; beş kanal da okunuyor. Ölçüm
+  sırasında gaz çubuğu uçta (1988 us) bulundu — betik o hâliyle başlatılsaydı araç
+  anında tam yukarı itiş komutu alırdı. Açılış emniyeti artık çubukların ortada
+  olduğunu da doğruluyor.
+
 - 2026-12-21 · **ROS 2 otonomi temeli.** Altı paket yazıldı, Jetson'da derlendi ve canlı
   CUAV V6X'e karşı doğrulandı; hiçbir görev başlatılmadı, araç ARM edilmedi. 54 test
   geçiyor. Yol boyunca üç gerçek hata bulundu ve düzeltildi: mavlink-router'ın
