@@ -298,6 +298,11 @@ class MissionNode(Node):
             except Exception as e:
                 self.get_logger().warn('adim exit hatasi: %s' % e)
         self.ctx.set_axes(0.0, 0.0, 0.0, 0.0)
+        # Eksenleri sifirlamak YETMEZ. MOT_SPIN_ARM=0.1, yani arac ARM kaldigi
+        # surece sekiz itici de %10 gazda doner, komut notr olsa bile. Iptal
+        # edilmis bir gorev araci donen pervanelerle birakmamali.
+        if self.ctx.armed:
+            self.ctx.request_arm(False)
         self._uyar('GOREV IPTAL: %s' % neden)
 
     def _uyar(self, metin):
