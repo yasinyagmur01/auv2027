@@ -79,3 +79,38 @@ tasarım hatası 2027 kodunda baştan kapatılıyor.
 - **Jetson'da NTP yok.** Ağ UDP 123'ü ve TCP 443'ü engelliyor; saat elle ayarlandı ve RTC'ye
   yazıldı. Tespit zaman damgası ve kare giriş bildirimi bonusu doğru saat ister
   (`HABERLESME.md` bölüm 7).
+
+## Motor çıkışı — 2026-12-21 canlı okuma
+
+`FRAME_CONFIG=2` (Vectored 6DOF), `MOT_PWM_TYPE=0` (normal PWM).
+Sekiz iticinin tamamı atanmış. Arkadaşın yaptığı kanal eşlemesi sıralı değil:
+
+| FC çıkışı | `SERVO*_FUNCTION` | Anlamı |
+|---|---|---|
+| SERVO1 | 37 | Motor5 |
+| SERVO2 | 33 | Motor1 |
+| SERVO3 | 39 | Motor7 |
+| SERVO4 | 35 | Motor3 |
+| SERVO5 | 36 | Motor4 |
+| SERVO6 | 40 | Motor8 |
+| SERVO7 | 38 | Motor6 |
+| SERVO8 | 34 | Motor2 |
+
+Bu tablo **değiştirilmeyecek** — mekaniğe teslim edildi, kaydı onlarda. Fiziksel
+itici ile bu eşlemenin tuttuğu ancak suya girmeden, pervaneler sökülü olarak
+doğrulanabilir.
+
+**`MOT_SPIN_ARM = 0.1`** — ARM komutu, çubuğa hiç dokunulmadan sekiz iticiyi de
+%10 gazda döndürür. `MOT_SPIN_MIN = 0.15`.
+
+Motor çıkışları DISARM hâlde komuta tepki vermez: sekizi de 1500'de kalır.
+Karıştırıcının doğruluğu yalnız ARM hâlde görülebilir.
+
+## Batarya izleme
+
+`BATT_MONITOR = 0` (kapalı). 2026-12-21'de 8 (DroneCAN) denendi; ortada DroneCAN
+batarya olmadığı için `PreArm: Battery 1 unhealthy` çıktı ve **araç hiç ARM
+olamadı**. 0'a geri alındı, ön kontrol temizlendi. Ayrıntı: `zihin/TUZAKLAR.md`.
+
+Güç modülünün nasıl bağlı olduğu öğrenilince doğru değer muhtemelen 4 (analog
+gerilim + akım). Batarya gerilimi görünene kadar dalış süresi elle sınırlanmalı.
