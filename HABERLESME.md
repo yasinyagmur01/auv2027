@@ -219,31 +219,49 @@ Bunlar haberleşmeyi şu an engellemiyor, ama ileride sorun çıkarabilir.
    Kalıcı çözüm: modem arayüzünde `4C:BB:47:BE:04:54` MAC adresine `192.168.3.30` için
    DHCP rezervasyonu tanımlamak, ya da Jetson'ı havuz dışında bir adrese almak.
 
-2. **Jetson'ın sistem saati `Thu Jan 1 1970`.** Log zaman damgaları ve TLS sertifika
-   doğrulaması bundan etkilenir; MAVLink haberleşmesini etkilemez.
+2. **Jetson'ın saati her açılışta `1970`'e düşer; bu ağda NTP ile düzelmez.**
 
-   Varsayılan ağ geçidi eskiden `192.168.3.60` idi ve o adres yanıt vermiyordu. 2026-12-20'de
-   modeme çevrildi, hem çalışma zamanında hem `tunga-lan` profilinde:
+   2026-12-20'de yapılanlar:
 
    ```bash
+   # Ölü varsayılan ağ geçidi (192.168.3.60) modeme çevrildi
    sudo ip route replace default via 192.168.3.1 dev enP8p1s0 proto static metric 20100
    sudo nmcli con mod tunga-lan ipv4.gateway 192.168.3.1
+
+   # DNS modeme çevrildi (dış DNS sunucuları bu ağda engelli)
+   sudo nmcli con mod tunga-lan ipv4.dns '192.168.3.1,8.8.8.8'
+   sudo resolvectl dns enP8p1s0 192.168.3.1
+
+   # Saat yer istasyonu laptopunun saatinden elle ayarlandı ve RTC'ye yazıldı
+   sudo date -u -s 'YYYY-AA-GG SS:DD:SS'
+   sudo hwclock -w
    ```
 
-   Internet şimdi çalışıyor (`ping 1.1.1.1` %0 kayıp, DNS `github.com` çözülüyor), **ama saat
-   yine de düzelmedi.** Sebep ayrı: `chrony` çalışıyor fakat tek zaman kaynağı olarak
-   `tunga-xavier` adlı iç ağ sunucusu tanımlı ve o sunucuya ulaşılamıyor
-   (`chronyc sources` → `^?`, Reach 0). `systemd-timesyncd` ise `masked` durumda.
+   Saat şu an doğru (`timedatectl` → `RTC time` de doğru). Ama **kalıcı değil**: RTC pili
+   tutmuyorsa bir sonraki açılışta yine `1970` olur.
 
-   Düzeltmek için `chrony`'ye erişilebilir bir kaynak eklemek gerekir. Anlık:
+   Bu ağın gerçekte neye izin verdiği ölçüldü:
+
+   | Test | Sonuç |
+   |---|---|
+   | `ping 1.1.1.1` | çalışıyor |
+   | DNS (UDP 53) → `192.168.3.1` | çalışıyor |
+   | DNS (UDP 53) → `8.8.8.8`, `1.1.1.1` | zaman aşımı |
+   | NTP (UDP 123) → `192.168.3.1`, `162.159.200.1`, `216.239.35.0` | hepsi zaman aşımı |
+   | TCP 443 → `140.82.121.3` | `No route to host` |
+
+   Yani dışarıya yalnız ICMP ve modeme DNS geçiyor. `chrony` yalnız NTP konuşur, UDP 123
+   kapalı olduğu için **hangi kaynağı eklersen ekle senkron olamaz**. `chrony.conf` içinde
+   zaten `ntp.ubuntu.com` ve `*.ubuntu.pool.ntp.org` havuzları tanımlı; `chronyc sources`
+   çıktısında yalnız ulaşılamayan iç sunucu `tunga-xavier` (`192.168.3.136`) görünür.
+
+   Kalıcı çözüm için seçenekler: modemde UDP 123'ü açmak, yer istasyonu ağında bir NTP
+   sunucusu çalıştırıp `chrony.conf`'a eklemek, ya da Jetson'ın RTC pilini değiştirmek.
+   Geçici çözüm, her açılıştan sonra laptoptan:
 
    ```bash
-   sudo chronyc -a add server pool.ntp.org iburst
-   sudo chronyc -a makestep
+   ssh jetson "sudo date -u -s '$(date -u +'%Y-%m-%d %H:%M:%S')' && sudo hwclock -w"
    ```
-
-   Kalıcı olması için aynı satır `/etc/chrony/chrony.conf` dosyasına yazılmalıdır. Bu
-   değişiklik henüz **yapılmadı**.
 
 3. **`mavlink-router`'ın `qgc` ve `panel` UDP uçları `192.168.2.1` adresine gidiyor.** Bu,
    eski yer istasyonu PC'sinin adresi ve artık o segmentte değil, yani o iki akış boşa
