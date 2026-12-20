@@ -66,7 +66,10 @@ EKSILTILEBILIR = {
     'heading': ('mag',),
 }
 
-ORIGIN_LAT, ORIGIN_LON = 40.9876543, 29.1234567     # keyfi baslangic
+# Baslangic koordinati. goto_target'i gercekten sinamak icin gorevin hedef
+# koordinatlarina yakin bir yer verilmeli; uzak bir baslangicta arac dogru
+# kerterize gider ama hedefe hic varamaz ve adim zaman asimina ugrar.
+ORIGIN_LAT, ORIGIN_LON = 40.9876543, 29.1234567
 
 
 class SahteArac:
@@ -123,8 +126,17 @@ def main() -> int:
     ap.add_argument('--dip', type=float, default=3.0, help="havuz dibi derinligi (m)")
     ap.add_argument('--eksik', default='',
                     help="olmayan sensorler, virgulle: %s" % ','.join(EKSILTILEBILIR))
+    ap.add_argument('--origin', default='',
+                    help="baslangic koordinati 'enlem,boylam'; gorev hedeflerine yakin ver")
     ap.add_argument('--sessiz', action='store_true')
     a = ap.parse_args()
+
+    if a.origin:
+        global ORIGIN_LAT, ORIGIN_LON
+        try:
+            ORIGIN_LAT, ORIGIN_LON = [float(v) for v in a.origin.split(',')]
+        except ValueError:
+            return hata("--origin bicimi 'enlem,boylam' olmali: %s" % a.origin)
 
     eksik = [s.strip() for s in a.eksik.split(',') if s.strip()]
     for s in eksik:
@@ -144,7 +156,8 @@ def main() -> int:
     m = mavutil.mavlink_connection('udpin:127.0.0.1:%d' % a.liman,
                                    source_system=1, source_component=1)
     print("sahte FC dinliyor: udpin:127.0.0.1:%d" % a.liman)
-    print("  dip=%.1f m  ·  eksik sensor: %s" % (a.dip, ', '.join(eksik) or 'yok'))
+    print("  dip=%.1f m  ·  baslangic=%.7f,%.7f  ·  eksik sensor: %s"
+          % (a.dip, ORIGIN_LAT, ORIGIN_LON, ', '.join(eksik) or 'yok'))
     print("  yigini bagla:  ros2 launch auv_bringup auv.launch.py \\")
     print("                   connection_url:=udpout:127.0.0.1:%d" % a.liman)
     print("  BU BIR DOGRULAMA ARACIDIR, yarisma sirasinda CALISTIRILMAZ.")

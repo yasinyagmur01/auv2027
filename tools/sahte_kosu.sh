@@ -16,6 +16,9 @@ DEPO="$HOME/auv2027"
 WS="$DEPO/ros2_ws"
 LOG="$DEPO/logs"
 LIMAN=14599
+# yarisma_gorevi hedefleri 40.0,30.0 civarinda. Baslangici kare1'in ~30 m
+# guneyine koyuyoruz ki goto_target gercekten yakinsasin ve 13 adim bitsin.
+ORIGIN="39.9997305,30.0000000"
 export ROS_DOMAIN_ID=42
 
 mkdir -p "$LOG"
@@ -36,7 +39,8 @@ case "${1:-durum}" in
     [ "$1" = "--eksik" ] && EKSIK="--eksik $2"
 
     pgrep -f "sahte_fc.py" >/dev/null && { echo "sahte FC zaten calisiyor"; } || {
-      setsid python3 "$DEPO/tools/sahte_fc.py" --liman "$LIMAN" --dip 3.0 $EKSIK \
+      setsid python3 "$DEPO/tools/sahte_fc.py" --liman "$LIMAN" --dip 3.0 \
+        --origin "$ORIGIN" $EKSIK \
         > "$LOG/sahte_fc.log" 2>&1 < /dev/null &
       sleep 2
       echo "sahte FC basladi (liman $LIMAN) $EKSIK"
