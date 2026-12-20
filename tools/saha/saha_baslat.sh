@@ -227,11 +227,20 @@ else
         && . install/setup.bash >/dev/null 2>&1 \
         && timeout 60 ros2 run auv_bringup hazirlik 2>&1)
   echo "$HAZ" | sed 's/^/  /'
-  if echo "$HAZ" | grep -q "HUKUM: HAZIR"; then
-    ok "hazirlik: HAZIR"
-  else
-    kotu "hazirlik HAZIR demedi"
+  # hazirlik hukmu kendi satirinda "HAZIR" ya da "SORUN" ile baslar.
+  # "HUKUM:" oneki arama: hazirlik onu yazmiyor, kutu icinde duz yaziyor.
+  if echo "$HAZ" | grep -qE '^[[:space:]]*HAZIR'; then
+    if echo "$HAZ" | grep -qE '^[[:space:]]*HAZIR \(uyarilarla\)'; then
+      ok "hazirlik: HAZIR (uyarilarla) — uyarilar yukarida"
+    else
+      ok "hazirlik: HAZIR"
+    fi
+  elif echo "$HAZ" | grep -qE '^[[:space:]]*SORUN'; then
+    kotu "hazirlik: SORUN"
     yap "Yukaridaki hazirlik ciktisindaki eksikleri oku."
+  else
+    kotu "hazirlik hukum vermedi (zaman asimi ya da cokme olabilir)"
+    yap "Elle calistir: cd ~/auv2027/ros2_ws && . install/setup.bash && ros2 run auv_bringup hazirlik"
   fi
 fi
 
