@@ -98,10 +98,14 @@ class MavBridge(Node):
         # ikinci kez yazmak yerine koprunun sonucunu okur.
         self.pub_active = self.create_publisher(ManualCommand, '/auv/cmd/manual/active', qos)
 
+        # Hareket komutlari BEST_EFFORT: 10 Hz akis, kaybolan tek kare onemsiz ve
+        # yayincilar da BEST_EFFORT. QoS uyusmazsa BEST_EFFORT yayinci RELIABLE
+        # aboneyle ESLESMEZ ve mesaj hic ulasmaz.
         self.create_subscription(ManualCommand, '/auv/cmd/manual/teleop',
-                                 lambda m: self._on_manual(m, 'teleop'), 10)
+                                 lambda m: self._on_manual(m, 'teleop'), qos)
         self.create_subscription(ManualCommand, '/auv/cmd/manual/mission',
-                                 lambda m: self._on_manual(m, 'mission'), 10)
+                                 lambda m: self._on_manual(m, 'mission'), qos)
+        # ARM ve kip tek atislik, ulasmak zorunda: RELIABLE kalir.
         self.create_subscription(ArmRequest, '/auv/cmd/arm', self._on_arm, 10)
         self.create_subscription(ModeRequest, '/auv/cmd/mode', self._on_mode, 10)
 
@@ -171,7 +175,9 @@ class MavBridge(Node):
         aktif.stamp = self._stamp()
         aktif.source = kazanan if kazanan else 'notr'
         aktif.forward, aktif.lateral, aktif.vertical, aktif.yaw = eksenler
-        aktif.neutral = kazanan is None
+        # neutral: hicbir eksende itis yok. Hem "kaynak yok" hem "kaynak sifir
+        # istiyor" durumunu kapsar; tuketici icin anlamli olan budur.
+        aktif.neutral = kazanan is None or all(v == 0.0 for v in eksenler)
         self.pub_active.publish(aktif)
 
         if not self._link_ok(now) or not self._engaged(now):
