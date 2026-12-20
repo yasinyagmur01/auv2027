@@ -10,7 +10,7 @@ Depo: `github.com/yasinyagmur01/auv2027`
 | Önce oku | Ne anlatır |
 |---|---|
 | `docs/SARTNAME-2027.md` | **Her kararın dayanağı.** Görev, puanlama, zorunlu donanım, KKY'nin zorunlu bölümleri, ceza maddeleri |
-| `docs/DONANIM.md` | Bugün araçta ne bağlı, ne bağlı değil. "Sensör var mı" sorusunun cevabı |
+| `docs/SAHA.md`, `docs/DONANIM.md` | Bugün araçta ne bağlı, ne bağlı değil. "Sensör var mı" sorusunun cevabı |
 | `docs/MIMARI.md` | ROS 2 düğümleri, topic sözleşmesi, değişmez kurallar, ön koşul kapıları |
 | `HABERLESME.md` | Ağ topolojisi, IP'ler, bağlanma adımları, arıza bulma |
 | `docs/JETSON.md` | Jetson canlı envanteri: donanım, servisler, kurulu yığın |
