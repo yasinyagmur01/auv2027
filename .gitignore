@@ -6,3 +6,12 @@ graphify-out/
 
 __pycache__/
 *.pyc
+
+# ROS 2 derleme çıktıları — Jetson'da üretilir, depoya girmez
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Saha ve koşu kayıtları. Bunlar VERİDİR, kod değil: boyutu büyük ve her
+# koşuda değişir. Paylaşılacak bir koşu varsa elle, ayrıca taşınır.
+logs/

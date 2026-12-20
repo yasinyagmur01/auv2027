@@ -40,40 +40,55 @@ süresini saatle elle sınırla.
 
 ---
 
-## Aşama 1 — Masada, suya girmeden
+## Aşama 0 — Eve giderken / gelmeden önce
 
-Araca güç vermeden önce ağın ayakta olduğunu gör.
+Araçta enerji kalmasın. Jetson ve FC açık bırakılırsa araç bataryasından
+besleniyorlarsa batarya iner; LiPo aşırı boşalırsa kalıcı zarar görür.
+
+Havuza gelince sıra aşağıdaki gibi.
+
+---
+
+## Aşama 1 — Tek komut
+
+Kontrol PC'sinde, herhangi bir dizinde:
 
 ```
+saha
+```
+
+Jetson'ı kendi bulur (laboratuvarda `192.168.2.135`, uzaktan `192.168.3.30`),
+zinciri sırayla doğrular, bozuk halkayı onarır ve hüküm verir. Beklenen:
+
+```
+A) Ag          enP7p1s0 (arac) link var, rx_packets > 0
+B) FC          192.168.2.20 cevap veriyor
+C) router      mavlink-router aktif
+D) Telemetri   AKIYOR — sysid=1 armed=False
+E) ROS yigini  calisiyor (kaydedici dahil)
+F) Hazirlik    HAZIR (uyarilarla)
+   -> SISTEM HAZIR
+```
+
+**Tüpten sonraki ilk açılışta** FC Jetson'dan yavaş gelir. O zaman:
+
+```
+saha bekle 120
+```
+
+`SORUN VAR` çıkarsa numaralı yapılacaklar listesini sırayla uygula, listeyi
+atlamadan. Zincirin alt halkası düzelmeden üstü düzelmez.
+
+Her koşu `~/auv2027/logs/kayit/<tarih_saat>/` altına kendiliğinden kaydedilir.
+Elle başlatılacak bir şey yok. Havuza özel ad ve derinlik vermek istersen yığını
+böyle kaldır:
+
+```
+saha menu   ->  7) Yigini durdur
 ssh jetson
-ping -c 3 192.168.2.20          # Jetson'dan CUAV'a
+cd ~/auv2027/ros2_ws && . install/setup.bash
+ros2 launch auv_bringup auv.launch.py kayit_etiketi:=havuz1 havuz_derinligi_m:=3.0
 ```
-
-Sonra yığını kaldırmadan FC'nin ne dediğine bak:
-
-```
-ssh jetson
-cd ~/auv2027/ros2_ws && source install/setup.bash
-ros2 launch auv_bringup auv.launch.py
-```
-
-Başka bir terminalde:
-
-```
-ros2 run auv_bringup hazirlik
-```
-
-Beklenen hüküm: **HAZIR (uyarılarla)**, tek uyarı batarya izlenmiyor.
-`SORUN` çıkarsa sebebini okumadan devam etme.
-
-Ön koşulları da sor:
-
-```
-ros2 service call /auv/mission/check std_srvs/srv/Trigger
-```
-
-`hareket_kabiliyeti` ve `kerteriz_gosterimi` için `success=True` beklenir.
-`yarisma_gorevi` için `False` — derinlik ve konum yok, doğru davranış budur.
 
 ---
 
@@ -127,23 +142,19 @@ kişide olsun.
 Önce **`rc_kopru.py`'yi Ctrl+C ile kapat.** İki yazar olmayacak.
 
 ```
-ssh jetson
-cd ~/auv2027/ros2_ws && source install/setup.bash
-ros2 launch auv_bringup auv.launch.py
+saha hazirlik                 # hukum HAZIR mi
 ```
 
-İkinci bir terminalde izle:
+Sonra Jetson'da, iki ayrı terminalde:
 
 ```
-ros2 topic echo /auv/mission/state
-```
-
-Üçüncüde ön koşulu bir kez daha sor, sonra başlat:
-
-```
+ros2 topic echo /auv/mission/state                    # izleme
 ros2 service call /auv/mission/check std_srvs/srv/Trigger
 ros2 service call /auv/mission/start std_srvs/srv/Trigger
 ```
+
+`check` `success=False` derse görev **başlamaz** ve bu doğrudur: eksik yeteneği
+yazar. Zorlama.
 
 ### Görev ne yapacak — `hareket_kabiliyeti`, 12 adım, ~49 saniye
 
