@@ -30,6 +30,8 @@ Ethernet portu vardır, ikisi de doludur. Kablosuz adaptörü yoktur.
        [ CUAV V6X ]  192.168.2.20
 ```
 
+Aynı topolojinin görsel hâli: `HABERLESME-sema.html` (tarayıcıda aç).
+
 İki segment birbirine yönlendirilmez. Laptop CUAV'ı doğrudan göremez; CUAV'a Jetson
 üzerinden, `mavlink-router`'ın TCP 5760 portundan ulaşılır.
 
