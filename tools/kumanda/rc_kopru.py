@@ -33,6 +33,9 @@ except ImportError:
 CH_MIN, CH_MID, CH_MAX = 1000, 1500, 2000
 OLU_BOLGE_US = 30          # 1500 +- 30 us nötr sayilir, surukenmeyi keser
 ARM_ESIGI_US = 1700        # CH5 bunun ustunde = arm istegi
+# Baslangicta cubuklarin ortada sayilmasi icin izin verilen en buyuk eksen degeri.
+# Olu bolge disinda kucuk bir pay: trim kaymasi gecsin, gercek sapma gecmesin.
+NOTR_TOLERANS = 0.10
 
 # --- eksen esleme ------------------------------------------------------------
 # Arduino satirindaki sira: CH1 yanal, CH2 ileri/geri, CH3 dikey, CH4 yaw, CH5 arm
@@ -113,27 +116,39 @@ def main() -> int:
             ser.close()
             return hata("Arac ZATEN ARM DURUMDA. Once disarm edin, sonra bu betigi baslatin.")
 
-    # --- baslangic emniyeti: CH5 ASAGIDA olmali ---
-    # Anahtar yukarıdayken betik baslatilirsa arac aninda ARM olur. Once bir
-    # satir bekleyip anahtarin asagida oldugunu dogruluyoruz.
-    arm_izinli = False
-    if not a.arm_kapali and not a.izle:
-        print("CH5 anahtarinin ASAGIDA oldugu dogrulaniyor...")
+    # --- baslangic emniyeti ---
+    # Iki sey dogrulanir, ikisi de gercek bir tehlikeyi kapatir:
+    #   1. CH5 anahtari ASAGIDA. Yukaridayken baslatilirsa arac aninda ARM olur.
+    #   2. Butun cubuklar ORTADA. AT9S'te gaz cubugu kendiliginden ortaya DONMEZ;
+    #      ucta birakilmis bir gaz cubugu dikey eksene tam itis demektir, yani
+    #      betik baslar baslamaz arac tam yukari ya da tam asagi komutu alir.
+    if not a.izle:
+        print("Baslangic emniyeti: CH5 asagida mi, cubuklar ortada mi...")
         t0 = time.time()
-        while time.time() - t0 < 10:
-            v = satir_coz(ser.readline().decode("ascii", "replace"))
-            if v is None:
-                continue
-            ch, _ = v
-            if ch[4] and ch[4] >= ARM_ESIGI_US:
-                ser.close()
-                return hata("CH5 anahtari YUKARIDA. Asagi alin, sonra tekrar baslatin.")
-            arm_izinli = True
-            break
-        if not arm_izinli:
+        ilk = None
+        while time.time() - t0 < 10 and ilk is None:
+            ilk = satir_coz(ser.readline().decode("ascii", "replace"))
+        if ilk is None:
             ser.close()
-            return hata("Arduino'dan gecerli satir gelmedi. Kablo ve sketch'i kontrol edin.")
-        print("CH5 asagida, devam.")
+            return hata("Arduino'dan gecerli satir gelmedi. Kabloyu ve sketch'i kontrol edin.")
+        ch, lost = ilk
+        if lost:
+            ser.close()
+            return hata("Alicidan sinyal gelmiyor (kayip maskesi=%d). Kumandayi acin." % lost)
+        if not a.arm_kapali and ch[4] and ch[4] >= ARM_ESIGI_US:
+            ser.close()
+            return hata("CH5 anahtari YUKARIDA (%d us). Asagi alin, sonra tekrar baslatin."
+                        % ch[4])
+        eksen_adlari = ("CH1 yanal", "CH2 ileri/geri", "CH3 dikey", "CH4 yaw")
+        sapan = [(eksen_adlari[i], ch[i], us_to_eksen(ch[i]))
+                 for i in range(4) if abs(us_to_eksen(ch[i])) > NOTR_TOLERANS]
+        if sapan:
+            ser.close()
+            return hata("Cubuklar ortada degil, baslatilmadi:\n" + "\n".join(
+                "    %-14s %d us  ->  eksen %+.2f" % (ad, us, ek) for ad, us, ek in sapan)
+                + "\n  Cubuklari ortaya alin. Gaz cubugu kendiliginden ortaya donmez,"
+                  "\n  elle ortalayin. Uclar yanlissa once --izle ile kalibre edin.")
+        print("Emniyet kontrolu gecti: CH5 asagida, cubuklar ortada.")
 
     periyot = 1.0 / GONDERIM_HZ
     son_satir_t = time.time()

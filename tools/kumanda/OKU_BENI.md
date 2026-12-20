@@ -110,6 +110,11 @@ Betiğin kendi korumaları:
 
 - Başlarken araç ARM durumdaysa **başlamaz**.
 - Başlarken CH5 anahtarı yukarıdaysa **başlamaz** — fişi takınca araç anında ARM olmasın diye.
+- Başlarken çubuklar ortada değilse **başlamaz** ve hangi eksenin ne kadar saptığını yazar.
+  AT9S'te gaz çubuğu kendiliğinden ortaya dönmez; uçta bırakılmış bir gaz çubuğu dikey
+  eksende tam itiş demektir, yani betik başlar başlamaz araç tam yukarı ya da tam aşağı
+  komutu alırdı.
+- Başlarken alıcıdan sinyal gelmiyorsa **başlamaz**.
 - 300 ms seri satır gelmezse sinyal kayıp sayılır: önce **nötr** gönderir (iticiler hemen
   dursun), sonra göndermeyi keser. Yalnız kesmek yetmez, ArduSub son komutu tutar.
 - Ctrl+C'de nötr gönderir.
@@ -151,3 +156,16 @@ devreye girer.
 | Arduino seri portu | `COM8` (CH340) |
 | FC adresi | `tcp:192.168.3.30:5760` |
 | DISARM'da motor çıkışları | sekizi de 1500, komutla değişmiyor |
+| Arduino çıkış hızı | **11 Hz** (beklenen ~40 değil) |
+| Kanal orta değerleri | CH1 1499 · CH2 1525 · CH3 (gaz) · CH4 1518 · CH5 1495 |
+
+### Neden 11 Hz
+
+`pulseIn` ilgili pinde bir sonraki yükselen kenarı bekler. Alıcının kanalları 20 ms'lik
+çerçeve içinde sırayla ateşlendiği için, CH1 okunduktan sonra CH2'nin darbesi çoktan
+geçmiş olur ve bir sonraki çerçeve beklenir. Beş kanal × 20 ms = 100 ms, yani ~10 Hz.
+Ölçülen 11 Hz tam olarak bu.
+
+Elle sürüş için kullanılabilir — ArduSub'ın beklediği `MANUAL_CONTROL` hızı zaten
+10 Hz mertebesinde. Gecikme hissedilirse çözüm `pulseIn` yerine pin değişim kesmeleri
+(pin-change interrupt): beş kanal aynı çerçevede paralel okunur, 50 Hz'e çıkar.
