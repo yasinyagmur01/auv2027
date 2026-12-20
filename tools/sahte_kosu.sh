@@ -21,14 +21,25 @@ LIMAN=14599
 ORIGIN="39.9997305,30.0000000"
 export ROS_DOMAIN_ID=42
 
+PID_FC="$LOG/.sahte_fc.sid"
+PID_YIGIN="$LOG/.sahte_yigin.sid"
+
 mkdir -p "$LOG"
 
 durum() {
-  local f y
-  f=$(pgrep -cf "sahte_fc.py" 2>/dev/null || echo 0)
-  y=$(pgrep -cf "ROS_DOMAIN_ID=42|sahte_yigin" 2>/dev/null || echo 0)
-  echo "sahte FC : $([ "$f" -gt 0 ] && echo "calisiyor ($f)" || echo kapali)"
-  pgrep -af "auv_bringup auv.launch" 2>/dev/null | sed 's/^/  /'
+  local sid
+  for ad in FC YIGIN; do
+    eval "sid=\$(cat \"\$PID_$ad\" 2>/dev/null)"
+    if [ -n "$sid" ] && kill -0 "-$sid" 2>/dev/null; then
+      echo "sahte $ad : calisiyor (grup $sid)"
+    else
+      echo "sahte $ad : kapali"
+    fi
+  done
+  # DOMAIN 42'de kac gorev dugumu var — bir taneden fazlaysa oksuz kalmis var
+  local n
+  n=$(pgrep -cf "mission_node" 2>/dev/null || echo 0)
+  echo "toplam mission_node sureci (butun domainler): $n"
 }
 
 case "${1:-durum}" in
@@ -42,8 +53,9 @@ case "${1:-durum}" in
       setsid python3 "$DEPO/tools/sahte_fc.py" --liman "$LIMAN" --dip 3.0 \
         --origin "$ORIGIN" $EKSIK \
         > "$LOG/sahte_fc.log" 2>&1 < /dev/null &
+      echo $! > "$PID_FC"
       sleep 2
-      echo "sahte FC basladi (liman $LIMAN) $EKSIK"
+      echo "sahte FC basladi (liman $LIMAN, grup $(cat "$PID_FC")) $EKSIK"
     }
 
     setsid bash -c "export ROS_DOMAIN_ID=42; cd '$WS' \
@@ -52,17 +64,34 @@ case "${1:-durum}" in
       && exec ros2 launch auv_bringup auv.launch.py \
            connection_url:=udpout:127.0.0.1:$LIMAN mission:=$GOREV" \
       > "$LOG/sahte_yigin.log" 2>&1 < /dev/null &
+    echo $! > "$PID_YIGIN"
     sleep 1
-    echo "sahte yigin basladi, gorev=$GOREV, DOMAIN=42"
+    echo "sahte yigin basladi, gorev=$GOREV, DOMAIN=42, grup $(cat "$PID_YIGIN")"
     echo "loglar: $LOG/sahte_fc.log  ·  $LOG/sahte_yigin.log"
     ;;
   durdur)
-    pkill -f "auv_bringup auv.launch" 2>/dev/null
-    sleep 2
-    pkill -f "sahte_fc.py" 2>/dev/null
-    sleep 1
-    # Gercek yigin DOMAIN 0'da; onu oldurmemek icin yalniz sahte FC'ye bagli
-    # olanlari hedefledik. Kalan var mi diye bak.
+    # pkill -f "auv_bringup auv.launch" KULLANILMAZ. Iki sebeple:
+    #   1. Yalniz launcher'i oldurur; dugumler ayri sureclerdir ve oksuz kalip
+    #      yasamaya devam eder. Bir kez yasandi: DOMAIN 42'de iki gorev dugumu
+    #      ayni anda yayin yapti.
+    #   2. Gercek yigin da ayni kalibi tasir; DOMAIN 0'daki calisan yigini
+    #      vurur.
+    # setsid her kosuyu kendi surec grubuna koydu. Grubun tamamini olduruyoruz:
+    # launcher, dugumler ve sahte FC bir arada gider, baskasina dokunulmaz.
+    for f in "$PID_YIGIN" "$PID_FC"; do
+      [ -f "$f" ] || continue
+      sid=$(cat "$f" 2>/dev/null)
+      if [ -n "$sid" ] && kill -0 "-$sid" 2>/dev/null; then
+        kill -TERM "-$sid" 2>/dev/null
+        for _ in $(seq 1 10); do
+          kill -0 "-$sid" 2>/dev/null || break
+          sleep 1
+        done
+        kill -0 "-$sid" 2>/dev/null && kill -KILL "-$sid" 2>/dev/null
+        echo "grup $sid durduruldu"
+      fi
+      rm -f "$f"
+    done
     echo "durduruldu"
     durum
     ;;
