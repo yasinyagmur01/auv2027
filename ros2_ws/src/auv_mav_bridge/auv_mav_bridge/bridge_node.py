@@ -94,6 +94,9 @@ class MavBridge(Node):
         self.pub_ekf = self.create_publisher(EkfStatus, '/auv/fc/ekf', qos)
         self.pub_text = self.create_publisher(StatusText, '/auv/fc/text', 10)
         self.pub_caps = self.create_publisher(Capabilities, '/auv/capabilities', 10)
+        # FC'ye GERCEKTEN giden komut. Dead reckoning bunu dinler; mux mantigini
+        # ikinci kez yazmak yerine koprunun sonucunu okur.
+        self.pub_active = self.create_publisher(ManualCommand, '/auv/cmd/manual/active', qos)
 
         self.create_subscription(ManualCommand, '/auv/cmd/manual/teleop',
                                  lambda m: self._on_manual(m, 'teleop'), 10)
@@ -149,15 +152,30 @@ class MavBridge(Node):
     # ---- gonderim ----------------------------------------------------------
 
     def _tx_manual(self):
+        """Komutu coz, ne cozuldugunu HER ZAMAN yayinla, FC'ye yalniz gerekince gonder.
+
+        Yayin ile gonderim ayridir. Bosta FC'ye yazilmaz ama cozulen komut yine de
+        yayinlanir: yoksa /auv/cmd/manual/active sessiz kalir ve onu bekleyen dugum
+        (dead reckoning, panel) asili kalir. Sessizlik de acik bir deger olmali (K1).
+        """
         now = time.monotonic()
-        if not self._link_ok(now) or not self._engaged(now):
-            return
         with self._lock:
             eksenler, kazanan = self.mux.resolve(now)
+
         if kazanan != self._son_kazanan:
             self.get_logger().info(
                 'komut kaynagi: %s' % (kazanan if kazanan else 'yok -> NOTR'))
             self._son_kazanan = kazanan
+
+        aktif = ManualCommand()
+        aktif.stamp = self._stamp()
+        aktif.source = kazanan if kazanan else 'notr'
+        aktif.forward, aktif.lateral, aktif.vertical, aktif.yaw = eksenler
+        aktif.neutral = kazanan is None
+        self.pub_active.publish(aktif)
+
+        if not self._link_ok(now) or not self._engaged(now):
+            return
         x, y, z, r = to_manual_control(eksenler)
         try:
             self.mav.mav.manual_control_send(self.target, x, y, z, r, 0)

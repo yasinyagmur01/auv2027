@@ -1,0 +1,15 @@
+# Gaz (MANUAL_CONTROL x, 0..1000) -> ileri hiz (m/s)
+#
+# DIKKAT: BU DEGERLER OLCULMEDI, KABA TAHMINDIR. Dead reckoning'in butun
+# dogrulugu bu tabloya bagli. Havuzda olculmeden otonom seyir denenmemeli.
+#
+# Olcum yontemi: havuzda bilinen uzunlukta bir mesafeyi her gaz degerinde
+# ileri ve geri kat, sureyi tut, hizi yaz. En az 6 gaz x 2 yon.
+# Olculen degerler buraya yazilir ve commit edilir.
+throttle,speed_mps
+0,0.0
+200,0.15
+400,0.35
+600,0.55
+800,0.75
+1000,0.90
