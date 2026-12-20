@@ -45,14 +45,18 @@ bastığı **Görevi Başlat** ve **İptal Et** (7.2.3).
 
 | Paket | Sorumluluk | Durum |
 |---|---|---|
-| `auv_msgs` | Mesaj tanımları. Her durum mesajında `valid` ve `stamp` | yazılıyor |
-| `auv_mav_bridge` | MAVLink ↔ ROS. Tek aktüatör yazarı, komut mux'u, watchdog | yazılıyor |
-| `auv_state` | Dikey durum (derinlik/irtifa) + açık çevrim dead reckoning | yazılıyor |
-| `auv_control` | **Oto İrtifa** ve **Oto Kerteriz** (şartname 7.2.2 zorunlu) | yazılıyor |
-| `auv_mission` | Görev FSM'i ve adım kitaplığı, ön koşul kapıları | yazılıyor |
-| `auv_teleop` | Kumanda ile elle sürüş | kumanda yolu kararı bekliyor |
+| `auv_msgs` | 17 mesaj. Her durum mesajında `valid` ve `reason` | **bitti**, Jetson'da derlendi |
+| `auv_mav_bridge` | MAVLink ↔ ROS. Tek aktüatör yazarı, yetenek kapısı, komut mux'u | **bitti**, canlı FC'ye karşı doğrulandı, 14 test |
+| `auv_state` | Dikey durum + dead reckoning + seyir izi | **bitti**, 8 test |
+| `auv_control` | **Oto İrtifa** ve **Oto Kerteriz** (şartname 7.2.2 zorunlu) | **bitti**, 14 test |
+| `auv_mission` | Görev FSM'i, 11 adım, ön koşul kapıları | **bitti**, 18 test |
+| `auv_bringup` | Tek komutla yığın + saha hazırlık kontrolü | **bitti** |
 | `auv_perception` | Kamera ve otomatik obje tespiti | kamera gelince |
-| `auv_bringup` | launch dosyaları, parametre yaml'ları | yazılıyor |
+
+Elle sürüş ROS'tan geçmiyor: alıcı su üstünde kaldığı için komutlar Arduino ve laptop
+üzerinden doğrudan FC'ye gidiyor (`tools/kumanda/`). Otonomi gelince `auv_teleop`
+düğümü yazılacak, çünkü o zaman görev ile elle sürüş arasında öncelik hakemliği
+gerekecek.
 
 Geçen yılın `auv_dead_reckoning` ve `auv_vertical_state` paketleri `auv_state` altında
 birleşiyor: ikisi de aynı girdileri dinliyordu, ayrı tutmanın faydası yoktu.
