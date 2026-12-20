@@ -74,6 +74,29 @@ python rc_kopru.py --port COM5
 ```
 Her eksende kısa dokunuşlar. Hangi iticinin hangi komutta döndüğüne bakın.
 
+**3b — FC gerçekten ne yapıyor, motor döndürmeden gör.**
+
+`MANUAL_CONTROL` DISARM hâldeyken FC'de **hiçbir iz bırakmaz** — 2026-12-21'de canlı
+ölçüldü: ne `RC_CHANNELS` ne `SERVO_OUTPUT_RAW` kıpırdıyor, sekizi de 1500'de kalıyor.
+Yani ArduSub'ın komutu sekiz iticiye nasıl dağıttığı ancak **ARM hâlde** görünür.
+
+Bunu motor döndürmeden görmenin iki yolu var, tercih sırasıyla:
+
+1. **İtici gücünü kes** (ESC besleme hattını ayır, FC kendi beslemesinden açık kalsın),
+   sonra ARM et ve çubukları oynat:
+   ```
+   python rc_kopru.py --port COM8 --servo
+   ```
+   Motor çıkışları çubukla birlikte 1500'den sapar, ama güç olmadığı için hiçbir şey
+   dönmez. Karıştırıcının tamamı doğrulanmış olur.
+2. **Güç ayrılamıyorsa pervaneleri sök**, sonra ARM et. Motorlar çıplak döner: hem
+   hangi iticinin hangi komutta döndüğünü hem dönüş yönünü görürsün, itme kuvveti ve
+   yaralanma riski olmaz.
+
+Pervaneler takılıyken havada çalıştırmak son çaredir. İki sebeple kaçınılmalı:
+açık pervane ciddi yaralanma riskidir, ve su ile yağlanan yataklı iticiler (T200 ve
+benzerleri) kuru çalıştırılmak için yapılmamıştır.
+
 **4 — Suda.** Aşağıdaki emniyet kurallarıyla.
 
 ## Emniyet
@@ -120,3 +143,11 @@ devreye girer.
 | `arduino_rc_okuyucu/arduino_rc_okuyucu.ino` | Arduino tarafı, 5 kanal PWM → seri satır |
 | `rc_kopru.py` | laptop tarafı, seri satır → MAVLink MANUAL_CONTROL |
 | `test_rc_kopru.py` | donanımsız özdenetim: `python test_rc_kopru.py` |
+
+## Bu kurulumda ölçülen değerler
+
+| Ne | Değer |
+|---|---|
+| Arduino seri portu | `COM8` (CH340) |
+| FC adresi | `tcp:192.168.3.30:5760` |
+| DISARM'da motor çıkışları | sekizi de 1500, komutla değişmiyor |

@@ -82,6 +82,8 @@ def main() -> int:
     ap.add_argument("--izle", action="store_true", help="yalniz kanallari yazdir")
     ap.add_argument("--kuru", action="store_true", help="FC'ye baglanma, gonderilecegi yazdir")
     ap.add_argument("--arm-kapali", action="store_true", help="arm/disarm komutu gonderme")
+    ap.add_argument("--servo", action="store_true",
+                    help="FC'nin gercek motor cikislarini (SERVO_OUTPUT_RAW) yan yana goster")
     a = ap.parse_args()
 
     if not a.port:
@@ -98,6 +100,15 @@ def main() -> int:
         m.wait_heartbeat(timeout=20)
         print("FC bulundu: sysid=%d mode=%s armed=%s"
               % (m.target_system, m.flightmode, bool(m.motors_armed())))
+        if a.servo:
+            # FC varsayilan yayinina guvenme, hizi acikca iste.
+            m.mav.command_long_send(
+                m.target_system, m.target_component,
+                mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL, 0,
+                mavutil.mavlink.MAVLINK_MSG_ID_SERVO_OUTPUT_RAW, 100000, 0, 0, 0, 0, 0)
+            print("SERVO_OUTPUT_RAW 10 Hz istendi.")
+            print("NOT: motor cikislari yalniz ARM halde kipirdar. DISARM iken")
+            print("     sekizi de disarm degerinde (tipik 1500) kalir.")
         if m.motors_armed():
             ser.close()
             return hata("Arac ZATEN ARM DURUMDA. Once disarm edin, sonra bu betigi baslatin.")
@@ -130,6 +141,7 @@ def main() -> int:
     arm_istegi_onceki = False
     yazdir_t = 0.0
 
+    servo = None
     print("calisiyor. Ctrl+C ile cik.")
     try:
         while True:
@@ -181,9 +193,20 @@ def main() -> int:
                 time.sleep(periyot)
                 continue
 
+            if a.servo and m is not None:
+                while True:
+                    msg = m.recv_match(type="SERVO_OUTPUT_RAW", blocking=False)
+                    if msg is None:
+                        break
+                    servo = [getattr(msg, "servo%d_raw" % i) for i in range(1, 9)]
+
             if dongu_t - yazdir_t > 0.5:
-                print("ileri=%+.2f yanal=%+.2f dikey=%+.2f yaw=%+.2f%s"
-                      % (ileri, yanal, dikey, yaw, "  [KAYIP]" if kayip else ""))
+                satir = ("ileri=%+.2f yanal=%+.2f dikey=%+.2f yaw=%+.2f%s"
+                         % (ileri, yanal, dikey, yaw, "  [KAYIP]" if kayip else ""))
+                if a.servo:
+                    satir += "  | motor " + (
+                        " ".join("%4d" % v for v in servo) if servo else "(veri yok)")
+                print(satir)
                 yazdir_t = dongu_t
 
             if m is not None:
