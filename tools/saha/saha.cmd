@@ -14,6 +14,10 @@ REM  saha bekle 120  : FC icin 120 sn bekle (tup / soguk acilis)
 REM  saha menu       : dogrudan menu, baslatma/onarma yapma
 REM  saha hazirlik   : yalniz hazirlik hukmu
 REM  saha yigin      : yigin durumu
+REM  saha gorev      : on kosulu sor
+REM  saha basla      : GOREVI BASLAT (once kontrol, sonra elle onay)
+REM  saha izle       : gorev adimlarini canli izle
+REM  saha iptal      : gorevi iptal et
 REM  saha kabuk      : Jetson kabugu
 REM  saha dur        : ACIL DURDURMA - araci DISARM et
 REM ============================================================
@@ -21,6 +25,7 @@ set KULLANICI=qayra
 set GIRIS=~/auv2027/tools/saha/saha_giris.sh
 set MENU=~/auv2027/tools/saha/saha_menu.sh
 set YIGIN=~/auv2027/tools/saha/yigin.sh
+set GOREV=~/auv2027/tools/saha/gorev.sh
 
 REM --- ACIL DURDURMA: Jetson'a hic ugramaz, dogrudan FC'ye gider ---
 if /i "%1"=="dur" goto :dur
@@ -47,6 +52,10 @@ set HEDEF=%KULLANICI%@%JIP%
 if /i "%1"=="menu"     goto :menu
 if /i "%1"=="hazirlik" goto :hazirlik
 if /i "%1"=="yigin"    goto :yiginDurum
+if /i "%1"=="gorev"    goto :gorevKontrol
+if /i "%1"=="basla"    goto :gorevBasla
+if /i "%1"=="izle"     goto :gorevIzle
+if /i "%1"=="iptal"    goto :gorevIptal
 if /i "%1"=="kabuk"    goto :kabuk
 if /i "%1"=="bekle"    goto :bekle
 goto :baslat
@@ -70,6 +79,22 @@ goto :son
 
 :yiginDurum
 ssh -t %HEDEF% "bash %YIGIN% durum"
+goto :son
+
+:gorevKontrol
+ssh -t %HEDEF% "bash %GOREV% kontrol"
+goto :son
+
+:gorevBasla
+ssh -t %HEDEF% "bash %GOREV% basla"
+goto :son
+
+:gorevIzle
+ssh -t %HEDEF% "bash %GOREV% izle"
+goto :son
+
+:gorevIptal
+ssh -t %HEDEF% "bash %GOREV% iptal"
 goto :son
 
 :kabuk
