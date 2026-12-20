@@ -19,6 +19,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -56,6 +57,15 @@ def _kur(context, *args, **kwargs):
                           # Gorev HICBIR ZAMAN kendiliginden baslamaz. Sartname
                           # 7.3.1: baslatma butonuna hakem basar.
                           'autostart': False}]),
+        # Her kosu kendiliginden kaydedilir. Havuzda elle baslatilacak bir sey
+        # olmamali: unutulan kayit, olmayan kayittir. kayit:=false ile kapanir.
+        Node(package='auv_bringup', executable='kayit_node', name='kayit',
+             output='screen', respawn=True, respawn_delay=2.0,
+             condition=IfCondition(LaunchConfiguration('kayit')),
+             parameters=[{'rate_hz': rate,
+                          'etiket': LaunchConfiguration('kayit_etiketi'),
+                          'havuz_derinligi_m': LaunchConfiguration('havuz_derinligi_m'),
+                          'su_yogunlugu_kgm3': LaunchConfiguration('water_density_kgm3')}]),
     ]
 
 
@@ -67,5 +77,11 @@ def generate_launch_description():
         DeclareLaunchArgument('water_density_kgm3', default_value='997.0',
                               description='havuz tatli su 997, deniz 1024'),
         DeclareLaunchArgument('rate_hz', default_value='10.0'),
+        DeclareLaunchArgument('kayit', default_value='true',
+                              description='saha kosusunu auv_sim bicimiyle kaydet'),
+        DeclareLaunchArgument('kayit_etiketi', default_value='',
+                              description='kayit klasor adina eklenir, orn. havuz1'),
+        DeclareLaunchArgument('havuz_derinligi_m', default_value='0.0',
+                              description='0 = bilinmiyor; meta.json flat_depth'),
         OpaqueFunction(function=_kur),
     ])

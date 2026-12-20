@@ -22,6 +22,7 @@ setup(
     entry_points={
         'console_scripts': [
             'hazirlik = auv_bringup.hazirlik:main',
+            'kayit_node = auv_bringup.kayit_node:main',
         ],
     },
 )

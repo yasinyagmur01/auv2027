@@ -38,7 +38,7 @@ durum() {
   done
   # DOMAIN 42'de kac gorev dugumu var — bir taneden fazlaysa oksuz kalmis var
   local n
-  n=$(pgrep -cf "mission_node" 2>/dev/null || echo 0)
+  n=$(pgrep -cf "[m]ission_node" 2>/dev/null || echo 0)   # [m] hilesi: pgrep kendi komut satirini saymasin
   echo "toplam mission_node sureci (butun domainler): $n"
 }
 
