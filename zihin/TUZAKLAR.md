@@ -48,3 +48,18 @@ duzelmedi, yani bu mesaj kanit olarak kullanilamaz.
 2026-12-21 okundu. Cubuga dokunmadan, ARM komutunun kendisi sekiz iticiyi de
 %10 gazda dondurur. Pervaneler takili ve guc acikken ARM etmek, hicbir komut
 vermeden pervanelerin donmesi demektir.
+
+## Bu depo x=DOGU y=KUZEY, auv_sim ise NED x=KUZEY y=DOGU
+
+2026-12-21. Iki konvansiyon da kendi icinde tutarli ama birbirinin TERSI, ve
+sutun adlari AYNI. Karistirilirsa hata vermez, yalnizca yanlis sonuc verir.
+
+Bu depo: `geo.py` imzasi `offset_to_latlon(lat, lon, x_east_m, y_north_m)`.
+`dr_node.py:147-148` x'e sin (dogu), y'ye cos (kuzey) biriktiriyor.
+`mission_node.py:202` pose.x_m'i x_east olarak geciriyor. Hepsi tutarli.
+
+auv_sim: `SIM_SPEC.md` "Dunya cercevesi: NED (x Kuzey, y Dogu, z asagi)".
+
+`kayit_node` yazarken x ve y YER DEGISTIRIR. Bu cevrim bir kez atlandi ve
+kayitta aracin kuzeye gittigi 33 m, dogu sutununda gorunuyordu. Kayit
+dosyasiyla `/auv/state/pose` dogrudan karsilastirilmaz.

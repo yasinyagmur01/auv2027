@@ -166,8 +166,14 @@ class KayitNode(Node):
                 # auv_sim'de w gemi ekseninde ASAGI +, bizim dikey hiz YUKARI +
                 d['w'] = -self.vert.vertical_speed_mps.value
         if self.pose is not None and self.pose.valid:
-            d['x'] = self.pose.x_m
-            d['y'] = self.pose.y_m
+            # EKSEN CEVRIMI, atlanirsa simulasyon dogrulamasi SESSIZCE bozulur.
+            # Bu depo bastan sona x=DOGU, y=KUZEY kullaniyor (geo.py'deki
+            # offset_to_latlon(lat, lon, x_east_m, y_north_m) imzasi, dr_node ve
+            # mission_node hepsi boyle). auv_sim ise NED: x=KUZEY, y=DOGU
+            # (SIM_SPEC.md). Ayni ada sahip sutunlar FARKLI buyukluk, o yuzden
+            # yer degistiriyorlar.
+            d['x'] = self.pose.y_m      # sim x = kuzey  <- bizim y
+            d['y'] = self.pose.x_m      # sim y = dogu   <- bizim x
 
         k = (0.0, 0.0, 0.0, 0.0)
         if self.cmd is not None:
@@ -244,6 +250,13 @@ class KayitNode(Node):
             'sutun_kaynagi': SUTUN_KAYNAGI,
             'bos_hucre_anlami': 'olculmedi. SIFIR DEGIL: duran arac ile '
                                 'olcemedigimiz arac ayni gorunmesin.',
+            'eksen_kurallari': {
+                'cerceve': 'NED — x kuzey, y dogu, z asagi (auv_sim SIM_SPEC.md)',
+                'uyari': 'Bu depo kendi icinde x=DOGU, y=KUZEY kullanir '
+                         '(geo.py, dr_node, mission_node). Bu dosyaya '
+                         'yazilirken x ve y YER DEGISTIRIR. /auv/state/pose '
+                         'ile bu CSV dogrudan karsilastirilmaz.',
+            },
             'isaret_kurallari': {
                 'z': 'asagi +  (derinlik)',
                 'w': 'asagi +  (/auv/state/vertical yukari + yayinlar, isareti '
