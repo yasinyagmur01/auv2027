@@ -88,6 +88,9 @@ class KayitNode(Node):
 
         self.t0 = time.monotonic()
         self.satir = 0
+        # Hangi sutuna gercekten deger yazildi. meta.json bunu kullanir:
+        # caps 'var' dese bile sutun bos kaldiysa 'olculdu' demek yalan olur.
+        self.yazilan = {c: 0 for c in DURUM_SUTUNLARI}
         self._son_gorev = None
 
         # Her durum mesajinin SON hali. Ornekleme ZOH: simulatorun log_interval
@@ -100,14 +103,21 @@ class KayitNode(Node):
         self.fc = None
         self.gorev = None
 
+        # HEPSI BEST_EFFORT. Kural tek yonlu: BEST_EFFORT abone hem RELIABLE hem
+        # BEST_EFFORT yayinciyla eslesir, ama RELIABLE abone BEST_EFFORT
+        # yayinciyla ESLESMEZ ve bu SESSIZCE olur — hata yok, uyari yok, veri
+        # yok. /auv/state/vertical ve /auv/state/pose BEST_EFFORT yayinlaniyor;
+        # burada RELIABLE abone olundugu icin z, w, x, y sutunlari bos kaldi,
+        # meta.json ise caps'e bakip "olculdu" dedi. Kaydedici icin best-effort
+        # zaten dogru secim: kaybolan tek ornek onemsiz.
         be = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(Attitude, '/auv/fc/attitude', self._att, be)
-        self.create_subscription(VerticalState, '/auv/state/vertical', self._vert, 10)
-        self.create_subscription(Pose2D, '/auv/state/pose', self._pose, 10)
+        self.create_subscription(VerticalState, '/auv/state/vertical', self._vert, be)
+        self.create_subscription(Pose2D, '/auv/state/pose', self._pose, be)
         self.create_subscription(ManualCommand, '/auv/cmd/manual/active', self._cmd, be)
-        self.create_subscription(Capabilities, '/auv/capabilities', self._caps, 10)
-        self.create_subscription(FcState, '/auv/fc/state', self._fc, 10)
-        self.create_subscription(MissionState, '/auv/mission/state', self._gorev_cb, 10)
+        self.create_subscription(Capabilities, '/auv/capabilities', self._caps, be)
+        self.create_subscription(FcState, '/auv/fc/state', self._fc, be)
+        self.create_subscription(MissionState, '/auv/mission/state', self._gorev_cb, be)
 
         self.csv = open(os.path.join(self.dizin, 'olcum.csv'), 'w',
                         encoding='utf-8', newline='\n')
@@ -163,6 +173,9 @@ class KayitNode(Node):
         if self.cmd is not None:
             k = (self.cmd.forward, self.cmd.lateral, self.cmd.vertical, self.cmd.yaw)
 
+        for c in DURUM_SUTUNLARI:
+            if d[c] is not None:
+                self.yazilan[c] += 1
         hucre = ['%.17g' % t]
         hucre += ['' if d[c] is None else '%.17g' % d[c] for c in DURUM_SUTUNLARI]
         hucre += ['%.17g' % v for v in k]
@@ -207,27 +220,27 @@ class KayitNode(Node):
 
     # --- meta ---
     def _meta_yaz(self):
+        # Olcut: sutuna GERCEKTEN deger yazildi mi. Yetenek bayragina bakmak
+        # yanlisti — caps 'depth var' derken QoS uyusmazligi yuzunden z sutunu
+        # bastan sona bos kalmisti ve meta.json 'olculdu' diyordu.
         olculen, eksik = [], {}
         for c in DURUM_SUTUNLARI:
-            var = False
-            if self.caps is not None:
-                var = {
-                    'x': self.caps.position, 'y': self.caps.position,
-                    'z': self.caps.depth, 'w': self.caps.depth,
-                    'qw': self.caps.attitude, 'qx': self.caps.attitude,
-                    'qy': self.caps.attitude, 'qz': self.caps.attitude,
-                    'p': self.caps.attitude, 'q': self.caps.attitude,
-                    'r': self.caps.attitude,
-                    'u': False, 'v': False,
-                }.get(c, False)
-            (olculen.append(c) if var
-             else eksik.__setitem__(c, SUTUN_KAYNAGI.get(c, 'olculmuyor')))
+            n = self.yazilan.get(c, 0)
+            if n > 0:
+                olculen.append(c)
+            else:
+                eksik[c] = SUTUN_KAYNAGI.get(c, 'olculmuyor')
+        kismi = {c: n for c, n in self.yazilan.items()
+                 if 0 < n < self.satir}
 
         meta = {
             'source': 'real',           # auv_sim 'sim' yazar; ikisi karismasin
             'columns': list(('t',) + DURUM_SUTUNLARI + KOMUT_SUTUNLARI),
             'olculen_sutunlar': olculen,
             'eksik_sutunlar': eksik,
+            'dolu_hucre_sayisi': dict(self.yazilan),
+            'kismi_sutunlar': kismi,      # kosunun bir kisminda veri yok
+
             'sutun_kaynagi': SUTUN_KAYNAGI,
             'bos_hucre_anlami': 'olculmedi. SIFIR DEGIL: duran arac ile '
                                 'olcemedigimiz arac ayni gorunmesin.',
